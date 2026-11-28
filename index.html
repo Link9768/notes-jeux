@@ -1231,9 +1231,14 @@ $('#pokk').addEventListener('click', () => {
 $('#pdeux').addEventListener('click', () => {
   const jeux = jeuxSaisis();
   if (jeux.length < 2) { $('#pr').innerHTML = '<p class="na">Mets au moins 2 jeux (un par ligne).</p>'; return; }
-  window.open(okkUrl(jeux, secuSaisie()), '_blank', 'noopener');
-  window.open(lbcUrl(jeux), '_blank', 'noopener');
-  $('#pr').innerHTML = '<p class="na">Deux onglets ouverts : sur chacun, clique sur son favori (Matchmaking LBC sur Leboncoin, Matchmaking Okkazeo sur Okkazeo). Un seul onglet ouvert ? Autorise les fenêtres pop-up pour ce site (icône à droite de la barre d’adresse), puis réessaie.</p>';
+  // sans « noopener » pour savoir si Chrome a bloqué l'onglet (null) ; le lien vers la page est coupé juste après
+  const ouvre = u => { const w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } return !!w; };
+  const okk = ouvre(okkUrl(jeux, secuSaisie())), lbc = ouvre(lbcUrl(jeux));
+  const lien = (u, t) => `<a class="ext" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  const manque = [!okk && lien(okkUrl(jeux, secuSaisie()), 'Ouvrir Okkazeo'), !lbc && lien(lbcUrl(jeux), 'Ouvrir Leboncoin')].filter(Boolean);
+  $('#pr').innerHTML = manque.length
+    ? `<p>Chrome a bloqué le 2e onglet : clique ici → <b>${manque.join(' · ')}</b>. Pour que les deux s'ouvrent d'un coup la prochaine fois : icône de fenêtre bloquée à droite de la barre d'adresse → « Toujours autoriser les pop-up ».</p><p class="na">Ensuite, sur chaque onglet, clique sur son favori (Matchmaking LBC, Matchmaking Okkazeo).</p>`
+    : '<p class="na">Deux onglets ouverts : sur chacun, clique sur son favori (Matchmaking LBC sur Leboncoin, Matchmaking Okkazeo sur Okkazeo).</p>';
 });
 
 $('#pf').addEventListener('submit', async e => {
