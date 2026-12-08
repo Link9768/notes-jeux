@@ -48,6 +48,9 @@ a{color:var(--acc)}
 .back:hover{border-color:var(--acc)}
 .aut{margin-top:14px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .aut h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 6px;font-weight:600}
+.pli summary{cursor:pointer}
+.pli summary h3{display:inline;margin:0}
+.pli[open] summary{margin-bottom:6px}
 .autjeux{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 24px}
 .aut .sim{border-top:0;border-bottom:1px solid var(--line)}
 .bga{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;margin-left:6px;text-decoration:none;vertical-align:1px}
@@ -739,11 +742,12 @@ function listesMenu(d) {
   const t = titreJeu(d);
   return `<div class="lrow"><details class="addl"><summary>＋ Liste</summary><div class="chips">${listes.map(l => `<button type="button" class="chip${dansListe(l.nom, t) ? ' on' : ''}" data-liste="${esc(l.nom)}">${esc(l.nom)}</button>`).join('')}</div>${champListe}</details>${suiviHtml(d)}${neufHtml(d)}</div>`;
 }
+const ouvertes = new Set(); // listes dépliées dans « Mes listes » (repliées par défaut, gardées d'un réaffichage à l'autre)
 // Écran « Mes listes » : jeux cliquables (ouverts comme un 🔍), ✕ pour retirer, 🛒 vers le matchmaking, suppression des listes créées.
 function listesHtml() {
-  return `<h2 class="titre-l">📋 Mes listes</h2>${listes.filter(l => l.nom !== LUDO).map(l => `<section class="aut"><h3>${esc(l.nom)} · ${l.jeux.length}</h3>${l.jeux.length
+  return `<h2 class="titre-l">📋 Mes listes</h2>${listes.filter(l => l.nom !== LUDO).map(l => `<details class="aut pli"${ouvertes.has(l.nom) ? ' open' : ''}><summary data-pli="${esc(l.nom)}"><h3>${esc(l.nom)} · ${l.jeux.length}</h3></summary>${l.jeux.length
     ? l.jeux.map(j => `<div class="sim"><button type="button" class="lien" data-q="${esc(j)}">${esc(j)}</button><button type="button" class="x" data-retire="${esc(l.nom)}" data-titre="${esc(j)}" aria-label="Retirer ${esc(j)}" title="Retirer">✕</button></div>`).join('')
-    : '<p class="na">Vide.</p>'}${champJeu(l.nom)}<div class="actl">${l.jeux.length >= 2 ? `<button type="button" class="petit" data-panier="${esc(l.nom)}">🛒 ${l.jeux.length} jeux → matchmaking</button>` : ''}${LISTES_FIXES.includes(l.nom) ? '' : `<button type="button" class="petit" data-suppr="${esc(l.nom)}">Supprimer la liste</button>`}</div></section>`).join('')}<section class="aut"><h3>Nouvelle liste</h3>${champListe}</section>${sauvHtml()}`;
+    : '<p class="na">Vide.</p>'}${champJeu(l.nom)}<div class="actl">${l.jeux.length >= 2 ? `<button type="button" class="petit" data-panier="${esc(l.nom)}">🛒 ${l.jeux.length} jeux → matchmaking</button>` : ''}${LISTES_FIXES.includes(l.nom) ? '' : `<button type="button" class="petit" data-suppr="${esc(l.nom)}">Supprimer la liste</button>`}</div></details>`).join('')}<section class="aut"><h3>Nouvelle liste</h3>${champListe}</section>${sauvHtml()}`;
 }
 const champJeu = nom => `<div class="nvlw"><input class="nvl" maxlength="60" placeholder="Ajouter un jeu" aria-label="Jeu à ajouter à ${esc(nom)}"><button type="button" class="petit" data-ajout="${esc(nom)}">Ajouter</button></div>`;
 function ludoHtml() {
@@ -1042,6 +1046,8 @@ $('#out').addEventListener('click', e => {
     BGA.then(games => { render(affiche, games); const m = $('.addl'); if (m) m.open = true; });
     return;
   }
+  const pl = t('[data-pli]');
+  if (pl) { const n = pl.dataset.pli; if (!ouvertes.delete(n)) ouvertes.add(n); return; } // le navigateur déplie / replie lui-même
   const re = t('[data-retire]');
   if (re) { basculer(re.dataset.retire, re.dataset.titre); afficherListes(vueListes); return; }
   const aj = t('[data-ajout]');

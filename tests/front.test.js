@@ -692,7 +692,23 @@ test('ma ludothèque : 38 jeux préremplis, bouton à côté de Mes listes, hors
   assert.equal(JSON.parse(stock['notesJeux.listes']).find(l => l.nom === 'Ma ludothèque').jeux.length, 38);
 });
 
-test('éditeur : affiché dans la ligne, transmis au clic (ed), et « Loop Yellow » → recherche Loop + éditeur Yellow', async () => {
+test('Mes listes : chaque liste est repliée en une barre, et reste ouverte après un ajout', () => {
+  const els = {}, stock = {};
+  const elx = sel => (els[sel] = els[sel] || { innerHTML: '', value: '', handlers: {}, addEventListener(t, h) { this.handlers[t] = h; }, querySelectorAll: () => [], scrollIntoView() {}, focus() {} });
+  const ctx = { document: { querySelector: elx }, location: { search: '' }, history: { replaceState() {} }, scrollTo() {}, URLSearchParams, localStorage: { getItem: k => stock[k] ?? null, setItem: (k, v) => { stock[k] = v; } }, fetch: async () => ({ ok: false }) };
+  const f = vm.runInNewContext(`${script}; ({ afficherListes })`, ctx);
+  f.afficherListes();
+  const out = els['#out'];
+  assert.equal(out.innerHTML.match(/<details class="aut pli">/g).length, 3, 'les 3 listes repliées');
+  assert.ok(out.innerHTML.includes('<summary data-pli="À essayer"><h3>À essayer · 0</h3></summary>'));
+  const clic = cible => out.handlers.click({ target: { closest: s => cible(s) } });
+  clic(s => (s === '[data-pli]' ? { dataset: { pli: 'À essayer' } } : null));
+  clic(s => (s === '[data-ajout]' ? { dataset: { ajout: 'À essayer' }, closest: () => ({ querySelector: () => ({ value: 'Azul' }) }) } : null));
+  assert.ok(out.innerHTML.includes('<details class="aut pli" open><summary data-pli="À essayer">'), 'reste ouverte');
+  assert.equal(out.innerHTML.match(/<details class="aut pli">/g).length, 2);
+});
+
+test('éditeur : affiché dans la ligne, transmis au clic (ed),et « Loop Yellow » → recherche Loop + éditeur Yellow', async () => {
   const els = {}, urls = [];
   const elx = sel => (els[sel] = els[sel] || { innerHTML: '', value: '', handlers: {}, addEventListener(t, h) { this.handlers[t] = h; }, querySelectorAll: () => [], scrollIntoView() {}, focus() {} });
   const homs = [{ id: '22', annee: 2026, editeurs: ['Yellow Mountain Editions'] }, { id: '11', annee: 2023, editeurs: ['Iello', 'Autre'] }];
